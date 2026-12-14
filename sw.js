@@ -1,5 +1,5 @@
 // 离线缓存：页面和图标先用缓存打开，再在后台更新；board.json 先上网取，取不到用缓存；字体缓存一次后离线也能用。
-const V = 'mimi-kanban-v2';
+const V = 'mimi-kanban-v3';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/apple-touch-icon.png', 'icons/icon-192.png', 'icons/icon-512.png', 'board.json'];
 
 self.addEventListener('install', (e) => {
