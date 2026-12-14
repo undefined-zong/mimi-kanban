@@ -2,7 +2,16 @@
 <html lang="zh">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+<link rel="icon" type="image/png" href="icons/icon-192.png">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-title" content="看板">
+<meta name="apple-mobile-web-app-status-bar-style" content="default">
+<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9ebee">
+<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111417">
 <title>咪咪的看板</title>
 <meta name="claude:search" content="A personal kanban board styled like a whiteboard that fits on one screen, with three bands stacked top to bottom: overdue, in progress and do ahead. Each band is split into side-by-side columns by course or job, and each item is a short note that can be added, moved between bands, ticked off or deleted. Similar to a Trello or whiteboard task board.">
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Patrick+Hand&display=swap" rel="stylesheet">
@@ -61,7 +70,7 @@ const $=id=>document.getElementById(id);
 const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const uid=()=>Math.random().toString(36).slice(2,9);
 function render(){
-  $('wb').innerHTML=BANDS.map(([b,label],k)=>`<section data-b="${b}"><div class="top"><div class="tag">${label}</div>${k===0?`<div class="tools"><button id="undo" ${hist.length?'':'disabled'}>撤销</button><button id="addcol">加一栏</button><button id="gh">GitHub</button></div>`:''}</div><div class="cols">${S.cols.map(c=>{
+  $('wb').innerHTML=BANDS.map(([b,label],k)=>`<section data-b="${b}"><div class="top"><div class="tag">${label}</div>${k===0?`<div class="tools"><button id="undo" ${hist.length?'':'disabled'}>撤销</button><button id="addcol">加一栏</button><button id="gh">同步</button></div>`:''}</div><div class="cols">${S.cols.map(c=>{
     const its=S.items.filter(i=>i.c===c.id&&i.b===b);
     return `<div class="col">${k===0?`<h3><button data-col="${esc(c.id)}">${esc(c.name)}</button></h3>`:''}<ol>${its.map(i=>`<li class="${i.d?'done':''}"><button data-i="${esc(i.id)}">${esc(i.t)}</button></li>`).join('')}<li style="counter-increment:none"><button class="add" data-add="${esc(c.id)}|${b}">＋</button></li></ol></div>`}).join('')}</div></section>`).join('')+'<div id="toast"></div>';
 }
@@ -70,11 +79,15 @@ function store(keep){if(!keep)S.at=Date.now();try{localStorage.setItem(KEY,JSON.
 function change(f){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();f();store();render();save()}
 const tok=()=>{try{return localStorage.getItem('mimi-gh-token')||''}catch(e){return ''}};
 const b64e=t=>btoa(unescape(encodeURIComponent(t))),b64d=t=>decodeURIComponent(escape(atob(t.replace(/\n/g,''))));
-async function pull(){const t=tok();
-  try{if(t){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${PATH}?t=${Date.now()}`,{headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}});if(!r.ok)throw r.status;const j=await r.json();sha=j.sha;S=JSON.parse(b64d(j.content));}
-  else{const r=await fetch(PATH+'?t='+Date.now());if(r.ok)S=await r.json();}
-  store(true);render();toast(t?'已同步':'只读：点 GitHub 连接后才能保存')}catch(e){toast('没读到最新数据，显示的是这台设备上的')}}
-function save(){const t=tok();if(!t){toast('未连接 GitHub，改动只在这台设备');return}clearTimeout(timer);toast('保存中…');timer=setTimeout(async()=>{
+// 本机优先：只有别处（另一台设备、Claude）改过、比这台设备上的新，才换成那一份
+async function pull(){const t=tok();let R=null;
+  try{if(t){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${PATH}?t=${Date.now()}`,{headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}});if(!r.ok)throw r.status;const j=await r.json();sha=j.sha;R=JSON.parse(b64d(j.content));}
+  else{const r=await fetch(PATH+'?t='+Date.now(),{cache:'no-store'});if(r.ok)R=await r.json();}
+  }catch(e){toast(t?'没连上 GitHub，先用这台设备上的':'');return}
+  if(R&&(R.at||0)>(S.at||0)){S=R;store(true);render();toast(t?'已同步':'')}
+  else if(t&&R&&(S.at||0)>(R.at||0)){toast('');save()}
+  else toast(t?'已同步':'')}
+function save(){const t=tok();if(!t){toast('已存在这台设备');return}clearTimeout(timer);toast('保存中…');timer=setTimeout(async()=>{
   try{const body={message:'update board',content:b64e(JSON.stringify(S,null,1))};if(sha)body.sha=sha;
   const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${PATH}`,{method:'PUT',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'},body:JSON.stringify(body)});
   if(r.status===409||r.status===422){toast('别处改过，已重新载入');await pull();return}
@@ -83,7 +96,7 @@ function open(title,val,btns,c){ctx=c;$('dt').textContent=title;const i=$('di');
 document.addEventListener('click',e=>{
   const t=e.target.closest('button');if(!t)return;
   if(t.id==='undo'){if(!hist.length)return;S=JSON.parse(hist.pop());store();render();save();return}
-  if(t.id==='gh'){open('GitHub 令牌（只在这台设备保存）',tok(),[['savetok','保存'],['cleartok','清除','r'],['x','取消']],{focus:1});return}
+  if(t.id==='gh'){open('GitHub 令牌（可不填，填了就和仓库同步；只存在这台设备）',tok(),[['savetok','保存'],['cleartok','清除','r'],['x','取消']],{focus:1});return}
   if(t.id==='addcol'){open('加一栏',' ',[['newcol','好'],['x','取消']],{focus:1});$('di').value='';return}
   if(t.dataset.add){const [c,b]=t.dataset.add.split('|');const band=BANDS.find(x=>x[0]===b)[1],col=S.cols.find(x=>x.id===c).name;open(`${col} · ${band}`,'',[['newitem','加上'],['x','取消']],{c,b,focus:1});return}
   if(t.dataset.col){const c=S.cols.find(x=>x.id===t.dataset.col);open('这一栏',c.name,[['rencol','改名'],['delcol','删掉这栏','r'],['x','取消']],{c});return}
@@ -104,6 +117,8 @@ document.addEventListener('click',e=>{
 $('df').onsubmit=e=>{e.preventDefault();const first=$('db').querySelector('[data-k=ren],[data-k=rencol],[data-k=newitem],[data-k=newcol],[data-k=savetok]');first&&first.click()};
 render();
 pull();
+document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
 </body>
