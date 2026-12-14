@@ -1,6 +1,6 @@
 // 离线缓存：同站的文件（页面、board.json、图标、manifest）都先上网取最新的，取不到才用缓存；
 // 字体缓存一次后离线也能用。这样每次发新版，打开就是新版。
-const V = 'mimi-kanban-v4';
+const V = 'mimi-kanban-v5';
 const SHELL = ['./', 'index.html', 'manifest.webmanifest', 'icons/v2-180.png', 'icons/v2-192.png', 'icons/v2-512.png', 'board.json'];
 
 self.addEventListener('install', (e) => {
