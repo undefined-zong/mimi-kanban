@@ -10,14 +10,19 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="看板">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" media="(prefers-color-scheme: light)" content="#e9ebee">
-<meta name="theme-color" media="(prefers-color-scheme: dark)" content="#111417">
+<meta name="theme-color" id="tc" content="#e9ebee">
+<script>
+// 按手机时间切换：7:00–19:00 白底黑字，其余时间黑底白字，不跟系统深色模式
+function mimiTheme(){const h=new Date().getHours(),day=h>=7&&h<19,el=document.documentElement;if(el.dataset.theme!==(day?'light':'dark'))el.dataset.theme=day?'light':'dark';const m=document.getElementById('tc');if(m)m.content=day?'#e9ebee':'#000000'}
+mimiTheme();
+</script>
 <title>咪咪的看板</title>
 <meta name="claude:search" content="A personal kanban board styled like a whiteboard that fits on one screen, with three bands stacked top to bottom: overdue, in progress and do ahead. Each band is split into side-by-side columns by course or job, and each item is a short note that can be added, moved between bands, ticked off or deleted. Similar to a Trello or whiteboard task board.">
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9ebee,#111417);--board:light-dark(#ffffff,#1f2328);--ink:light-dark(#1b1e22,#eef0f2);--mute:light-dark(#6b7178,#9aa1a9);--line:light-dark(#2a2e33,#c9ced4);--frame:light-dark(#b9bfc6,#3a4047);--red:light-dark(#d62839,#ff5c6c);--blue:light-dark(#1d5fd6,#6aa0ff);--amber:light-dark(#c77700,#ffb340)}
+:root{color-scheme:light dark;--bg:light-dark(#e9ebee,#000000);--board:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#6b7178,#9aa1a9);--line:light-dark(#2a2e33,#c9ced4);--frame:light-dark(#b9bfc6,#3a4047);--red:light-dark(#d62839,#ff5c6c);--blue:light-dark(#1d5fd6,#6aa0ff);--amber:light-dark(#c77700,#ffb340)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+:root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
 html,body{height:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 "Patrick Hand","ZCOOL KuaiLe","PingFang SC","Noto Sans SC",sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
@@ -117,7 +122,8 @@ document.addEventListener('click',e=>{
 $('df').onsubmit=e=>{e.preventDefault();const first=$('db').querySelector('[data-k=ren],[data-k=rencol],[data-k=newitem],[data-k=newcol],[data-k=savetok]');first&&first.click()};
 render();
 pull();
-document.addEventListener('visibilitychange',()=>{if(!document.hidden)pull()});
+mimiTheme();setInterval(mimiTheme,60000);
+document.addEventListener('visibilitychange',()=>{if(!document.hidden){mimiTheme();pull()}});
 if('serviceWorker' in navigator&&location.protocol==='https:')navigator.serviceWorker.register('sw.js').catch(()=>{});
 }
 </script>
