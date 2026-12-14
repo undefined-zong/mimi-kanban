@@ -10,17 +10,17 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-title" content="看板">
 <meta name="apple-mobile-web-app-status-bar-style" content="default">
-<meta name="theme-color" id="tc" content="#e9ebee">
+<meta name="theme-color" id="tc" content="#ffffff">
 <script>
 // 按手机时间切换：7:00–19:00 白底黑字，其余时间黑底白字，不跟系统深色模式
-function mimiTheme(){const h=new Date().getHours(),day=h>=7&&h<19,el=document.documentElement;if(el.dataset.theme!==(day?'light':'dark'))el.dataset.theme=day?'light':'dark';const m=document.getElementById('tc');if(m)m.content=day?'#e9ebee':'#000000'}
+function mimiTheme(){const h=new Date().getHours(),day=h>=7&&h<19,el=document.documentElement;if(el.dataset.theme!==(day?'light':'dark'))el.dataset.theme=day?'light':'dark';const m=document.getElementById('tc');if(m)m.content=day?'#ffffff':'#000000'}
 mimiTheme();
 </script>
 <title>咪咪的看板</title>
 <meta name="claude:search" content="A personal kanban board styled like a whiteboard that fits on one screen, with three bands stacked top to bottom: overdue, in progress and do ahead. Each band is split into side-by-side columns by course or job, and each item is a short note that can be added, moved between bands, ticked off or deleted. Similar to a Trello or whiteboard task board.">
 <link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Patrick+Hand&display=swap" rel="stylesheet">
 <style>
-:root{color-scheme:light dark;--bg:light-dark(#e9ebee,#000000);--board:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#6b7178,#9aa1a9);--line:light-dark(#2a2e33,#c9ced4);--frame:light-dark(#b9bfc6,#3a4047);--red:light-dark(#d62839,#ff5c6c);--blue:light-dark(#1d5fd6,#6aa0ff);--amber:light-dark(#c77700,#ffb340)}
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#000000);--board:light-dark(#ffffff,#000000);--ink:light-dark(#000000,#ffffff);--mute:light-dark(#6b7178,#9aa1a9);--line:light-dark(#2a2e33,#c9ced4);--frame:light-dark(#b9bfc6,#3a4047);--red:light-dark(#d62839,#ff5c6c);--blue:light-dark(#1d5fd6,#6aa0ff);--amber:light-dark(#c77700,#ffb340)}
 :root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
 :root{color-scheme:light}
 *{box-sizing:border-box;min-width:0}
@@ -29,7 +29,7 @@ body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 "Patrick Hand"
 button,input{font:inherit;color:inherit}
 button{cursor:pointer;background:none;border:0;padding:0;text-align:start}
 button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
-.wb{flex:1;margin:8px;background:var(--board);border:8px solid var(--frame);border-radius:6px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+.wb{flex:1;margin:0;background:var(--board);border:0;border-radius:0;padding:0 env(safe-area-inset-right) 0 env(safe-area-inset-left);display:flex;flex-direction:column;overflow:hidden;position:relative}
 section{flex:1;display:flex;flex-direction:column;border-top:3px solid var(--line);padding:0 8px 6px;overflow:hidden}
 section:first-child{border-top:0;flex:1.25}
 .top{display:flex;justify-content:space-between;align-items:flex-start}
@@ -47,6 +47,7 @@ ol{margin:4px 0 0;padding:0;list-style:none;overflow-y:auto;flex:1;counter-reset
 li{counter-increment:n}
 li button{display:block;width:100%;font-size:clamp(13px,3.6vw,19px);line-height:1.15;padding:3px 0;min-height:28px;overflow-wrap:anywhere}
 li button::before{content:counter(n) ". "}
+li button.add::before{content:none}
 li.done button{text-decoration:line-through;color:var(--mute)}
 .add{color:var(--mute);font-size:clamp(12px,3vw,15px);padding:2px 0;min-height:26px}
 dialog{border:3px solid var(--line);border-radius:12px;background:var(--board);color:var(--ink);width:min(92vw,380px);padding:16px}
