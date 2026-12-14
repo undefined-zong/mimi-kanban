@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>咪咪的看板</title>
+<meta name="claude:search" content="A personal kanban board styled like a whiteboard that fits on one screen, with three bands stacked top to bottom: overdue, in progress and do ahead. Each band is split into side-by-side columns by course or job, and each item is a short note that can be added, moved between bands, ticked off or deleted. Similar to a Trello or whiteboard task board.">
+<link href="https://fonts.googleapis.com/css2?family=ZCOOL+KuaiLe&family=Patrick+Hand&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#e9ebee,#111417);--board:light-dark(#ffffff,#1f2328);--ink:light-dark(#1b1e22,#eef0f2);--mute:light-dark(#6b7178,#9aa1a9);--line:light-dark(#2a2e33,#c9ced4);--frame:light-dark(#b9bfc6,#3a4047);--red:light-dark(#d62839,#ff5c6c);--blue:light-dark(#1d5fd6,#6aa0ff);--amber:light-dark(#c77700,#ffb340)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.3 "Patrick Hand","ZCOOL KuaiLe","PingFang SC","Noto Sans SC",sans-serif;overflow:hidden;display:flex;flex-direction:column;height:100dvh;padding:env(safe-area-inset-top) 0 env(safe-area-inset-bottom)}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer;background:none;border:0;padding:0;text-align:start}
+button:focus-visible,input:focus-visible{outline:3px solid var(--blue);outline-offset:1px}
+.wb{flex:1;margin:8px;background:var(--board);border:8px solid var(--frame);border-radius:6px;display:flex;flex-direction:column;overflow:hidden;position:relative}
+section{flex:1;display:flex;flex-direction:column;border-top:3px solid var(--line);padding:0 8px 6px;overflow:hidden}
+section:first-child{border-top:0;flex:1.25}
+.top{display:flex;justify-content:space-between;align-items:flex-start}
+.tag{font:400 clamp(16px,4.5vw,26px)/1 "ZCOOL KuaiLe",sans-serif;padding:5px 10px 6px;border:2.5px solid var(--line);border-top:0;border-left:0;margin-left:-8px;align-self:flex-start}
+section[data-b=overdue] .tag{color:var(--red)}section[data-b=doing] .tag{color:var(--blue)}section[data-b=ahead] .tag{color:var(--amber)}
+.tools{display:flex;gap:4px;padding-top:4px}
+.tools button{font-size:13px;color:var(--mute);border:1.5px solid var(--frame);border-radius:6px;padding:4px 8px;min-height:30px}
+.tools button:disabled{opacity:.35}
+.cols{flex:1;display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr);margin-top:6px;overflow:hidden}
+.col{border-left:2.5px solid var(--line);padding:0 5px;display:flex;flex-direction:column;overflow:hidden}
+.col:first-child{border-left:0;padding-left:0}
+.col h3{margin:0}
+.col h3 button{display:block;width:100%;font:400 clamp(13px,3.4vw,20px)/1.1 "Patrick Hand","ZCOOL KuaiLe",sans-serif;border-bottom:2px solid var(--line);padding-bottom:2px;min-height:26px;overflow-wrap:anywhere}
+ol{margin:4px 0 0;padding:0;list-style:none;overflow-y:auto;flex:1;counter-reset:n}
+li{counter-increment:n}
+li button{display:block;width:100%;font-size:clamp(13px,3.6vw,19px);line-height:1.15;padding:3px 0;min-height:28px;overflow-wrap:anywhere}
+li button::before{content:counter(n) ". "}
+li.done button{text-decoration:line-through;color:var(--mute)}
+.add{color:var(--mute);font-size:clamp(12px,3vw,15px);padding:2px 0;min-height:26px}
+dialog{border:3px solid var(--line);border-radius:12px;background:var(--board);color:var(--ink);width:min(92vw,380px);padding:16px}
+dialog h4{margin:0 0 8px;font:400 20px/1.2 "ZCOOL KuaiLe",sans-serif;overflow-wrap:anywhere}
+dialog input{width:100%;min-height:44px;font-size:16px;margin:0 0 10px;border:2px solid var(--frame);border-radius:8px;padding:0 10px;background:transparent}
+.btns{display:flex;flex-wrap:wrap;gap:8px}
+.btns button{min-height:44px;padding:0 14px;border:2px solid var(--line);border-radius:10px;text-align:center}
+.r{color:var(--red)}.b{color:var(--blue)}.a{color:var(--amber)}
+#toast{position:absolute;right:8px;bottom:6px;font-size:12px;color:var(--mute)}
+</style>
+</head>
+<body>
+<div class="wb" id="wb"></div>
+<dialog id="dlg"><form id="df"><h4 id="dt"></h4><input id="di" autocomplete="off"><div class="btns" id="db"></div></form></dialog>
+<script id="state" type="application/json">{"cols": [{"id": "c1", "name": "TA"}, {"id": "c2", "name": "Real Analysis"}, {"id": "c3", "name": "AA"}, {"id": "c4", "name": "Dynamical system"}], "items": [{"id": "i1", "c": "c1", "b": "overdue", "t": "录 Excel", "d": false}, {"id": "i2", "c": "c2", "b": "overdue", "t": "Quiz 15", "d": false}, {"id": "i3", "c": "c2", "b": "overdue", "t": "Quiz 14", "d": false}, {"id": "i4", "c": "c2", "b": "overdue", "t": "Quiz 13", "d": false}, {"id": "i5", "c": "c2", "b": "overdue", "t": "Final", "d": false}, {"id": "i6", "c": "c3", "b": "overdue", "t": "HW 7–15", "d": false}, {"id": "i7", "c": "c3", "b": "overdue", "t": "Ring", "d": false}, {"id": "i8", "c": "c3", "b": "overdue", "t": "Field", "d": false}, {"id": "i9", "c": "c3", "b": "overdue", "t": "Final", "d": false}, {"id": "i10", "c": "c4", "b": "overdue", "t": "Midterm 2", "d": false}, {"id": "i11", "c": "c4", "b": "overdue", "t": "HW 5", "d": false}, {"id": "i12", "c": "c4", "b": "overdue", "t": "Final", "d": false}]}</script>
+<script>
+{
+const REPO='undefined-zong/mimi-kanban',PATH='board.json';
+let sha=null;
+const BANDS=[["overdue","已过期","r"],["doing","进行中","b"],["ahead","提前做","a"]];
+const KEY='mimi-kanban';
+let S=JSON.parse(document.getElementById('state').textContent);
+try{const l=JSON.parse(localStorage.getItem(KEY)||'null');if(l&&l.at>(S.at||0))S=l}catch(e){}
+let hist=[],timer=null,ctx=null;
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+function render(){
+  $('wb').innerHTML=BANDS.map(([b,label],k)=>`<section data-b="${b}"><div class="top"><div class="tag">${label}</div>${k===0?`<div class="tools"><button id="undo" ${hist.length?'':'disabled'}>撤销</button><button id="addcol">加一栏</button><button id="gh">GitHub</button></div>`:''}</div><div class="cols">${S.cols.map(c=>{
+    const its=S.items.filter(i=>i.c===c.id&&i.b===b);
+    return `<div class="col">${k===0?`<h3><button data-col="${esc(c.id)}">${esc(c.name)}</button></h3>`:''}<ol>${its.map(i=>`<li class="${i.d?'done':''}"><button data-i="${esc(i.id)}">${esc(i.t)}</button></li>`).join('')}<li style="counter-increment:none"><button class="add" data-add="${esc(c.id)}|${b}">＋</button></li></ol></div>`}).join('')}</div></section>`).join('')+'<div id="toast"></div>';
+}
+function toast(t){const e=$('toast');if(e)e.textContent=t}
+function store(keep){if(!keep)S.at=Date.now();try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}}
+function change(f){hist.push(JSON.stringify(S));if(hist.length>30)hist.shift();f();store();render();save()}
+const tok=()=>{try{return localStorage.getItem('mimi-gh-token')||''}catch(e){return ''}};
+const b64e=t=>btoa(unescape(encodeURIComponent(t))),b64d=t=>decodeURIComponent(escape(atob(t.replace(/\n/g,''))));
+async function pull(){const t=tok();
+  try{if(t){const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${PATH}?t=${Date.now()}`,{headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'}});if(!r.ok)throw r.status;const j=await r.json();sha=j.sha;S=JSON.parse(b64d(j.content));}
+  else{const r=await fetch(PATH+'?t='+Date.now());if(r.ok)S=await r.json();}
+  store(true);render();toast(t?'已同步':'只读：点 GitHub 连接后才能保存')}catch(e){toast('没读到最新数据，显示的是这台设备上的')}}
+function save(){const t=tok();if(!t){toast('未连接 GitHub，改动只在这台设备');return}clearTimeout(timer);toast('保存中…');timer=setTimeout(async()=>{
+  try{const body={message:'update board',content:b64e(JSON.stringify(S,null,1))};if(sha)body.sha=sha;
+  const r=await fetch(`https://api.github.com/repos/${REPO}/contents/${PATH}`,{method:'PUT',headers:{Authorization:'Bearer '+t,Accept:'application/vnd.github+json'},body:JSON.stringify(body)});
+  if(r.status===409||r.status===422){toast('别处改过，已重新载入');await pull();return}
+  if(!r.ok)throw r.status;sha=(await r.json()).content.sha;toast('已保存')}catch(e){toast('没存上，改动先留在这台设备')}},1500)}
+function open(title,val,btns,c){ctx=c;$('dt').textContent=title;const i=$('di');i.hidden=val===null;i.value=val||'';$('db').innerHTML=btns.map(([k,l,cl])=>`<button type="button" data-k="${k}" class="${cl||''}">${l}</button>`).join('');$('dlg').showModal();if(val!==null&&c.focus)setTimeout(()=>i.focus(),50)}
+document.addEventListener('click',e=>{
+  const t=e.target.closest('button');if(!t)return;
+  if(t.id==='undo'){if(!hist.length)return;S=JSON.parse(hist.pop());store();render();save();return}
+  if(t.id==='gh'){open('GitHub 令牌（只在这台设备保存）',tok(),[['savetok','保存'],['cleartok','清除','r'],['x','取消']],{focus:1});return}
+  if(t.id==='addcol'){open('加一栏',' ',[['newcol','好'],['x','取消']],{focus:1});$('di').value='';return}
+  if(t.dataset.add){const [c,b]=t.dataset.add.split('|');const band=BANDS.find(x=>x[0]===b)[1],col=S.cols.find(x=>x.id===c).name;open(`${col} · ${band}`,'',[['newitem','加上'],['x','取消']],{c,b,focus:1});return}
+  if(t.dataset.col){const c=S.cols.find(x=>x.id===t.dataset.col);open('这一栏',c.name,[['rencol','改名'],['delcol','删掉这栏','r'],['x','取消']],{c});return}
+  if(t.dataset.i){const it=S.items.find(x=>x.id===t.dataset.i);open(it.t,it.t,[...BANDS.filter(x=>x[0]!==it.b).map(x=>['mv:'+x[0],'挪到'+x[1],x[2]]),['done',it.d?'取消划掉':'划掉'],['ren','改字'],['del','删掉','r'],['x','取消']],{it});return}
+  const k=t.dataset.k;if(!k)return;const v=$('di').value.trim();$('dlg').close();if(k==='x')return;
+  const {it,c,b}=ctx||{};
+  if(k==='savetok'){try{localStorage.setItem('mimi-gh-token',v)}catch(e){}pull();return}
+  if(k==='cleartok'){try{localStorage.removeItem('mimi-gh-token')}catch(e){}toast('已清除');return}
+  if(k==='newcol'&&v)change(()=>S.cols.push({id:uid(),name:v}));
+  else if(k==='newitem'&&v)change(()=>S.items.push({id:uid(),c,b,t:v,d:false}));
+  else if(k==='rencol'&&v)change(()=>{c.name=v});
+  else if(k==='delcol')change(()=>{S.cols=S.cols.filter(x=>x!==c);S.items=S.items.filter(i=>i.c!==c.id)});
+  else if(k.startsWith('mv:'))change(()=>{it.b=k.slice(3)});
+  else if(k==='done')change(()=>{it.d=!it.d});
+  else if(k==='ren'&&v)change(()=>{it.t=v});
+  else if(k==='del')change(()=>{S.items=S.items.filter(i=>i!==it)});
+});
+$('df').onsubmit=e=>{e.preventDefault();const first=$('db').querySelector('[data-k=ren],[data-k=rencol],[data-k=newitem],[data-k=newcol],[data-k=savetok]');first&&first.click()};
+render();
+pull();
+}
+</script>
+</body>
+</html>

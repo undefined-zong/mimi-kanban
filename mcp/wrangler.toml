@@ -1,0 +1,6 @@
+name = "mimi-kanban-mcp"
+main = "worker.js"
+compatibility_date = "2026-11-01"
+
+[vars]
+REPO = "undefined-zong/mimi-kanban"
